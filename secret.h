@@ -1,0 +1,104 @@
+// OTA credentials
+const char* version_url = "https://raw.githubusercontent.com/jackthemak3r/Loungera_BIN/main/version.txt";
+const char* firmware_url = "https://raw.githubusercontent.com/jackthemak3r/Loungera_BIN/main/LOUNGERA_FINAL_OTA.ino.bin";
+
+const char* GITHUB_TOKEN = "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";
+
+// Definições do Wi-Fi
+/**/
+String STA_ssid = "jackthemaker";
+String STA_password = "WIFI_JTM_2020#";
+
+String AP_ssid = "LoungeraAP";         // SSID do Ponto de Acesso (AP)
+String AP_password = "loungera123";     // Password do AP (mínimo 8 caracteres)
+
+WiFiClientSecure net;
+PubSubClient client(net);
+
+
+// DO CLIENTE LOUNGERA
+/**/
+// Configurações do AWS IoT
+
+const char* aws_endpoint = "ag1np0o0njzia-ats.iot.us-east-1.amazonaws.com"; //a2ll832enr2p8p-ats.iot.us-east-1.amazonaws.com";
+const int aws_port = 8883;  // Porta MQTT com TLS
+
+// Certificados e Chaves Root CA1
+const char* ca_cert = R"EOF(
+-----BEGIN CERTIFICATE-----
+MIIDQTCCAimgAwIBAgITBmyfz5m/jAo54vB4ikPmljZbyjANBgkqhkiG9w0BAQsF
+ADA5MQswCQYDVQQGEwJVUzEPMA0GA1UEChMGQW1hem9uMRkwFwYDVQQDExBBbWF6
+b24gUm9vdCBDQSAxMB4XDTE1MDUyNjAwMDAwMFoXDTM4MDExNzAwMDAwMFowOTEL
+MAkGA1UEBhMCVVMxDzANBgNVBAoTBkFtYXpvbjEZMBcGA1UEAxMQQW1hem9uIFJv
+b3QgQ0EgMTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALJ4gHHKeNXj
+ca9HgFB0fW7Y14h29Jlo91ghYPl0hAEvrAIthtOgQ3pOsqTQNroBvo3bSMgHFzZM
+9O6II8c+6zf1tRn4SWiw3te5djgdYZ6k/oI2peVKVuRF4fn9tBb6dNqcmzU5L/qw
+IFAGbHrQgLKm+a/sRxmPUDgH3KKHOVj4utWp+UhnMJbulHheb4mjUcAwhmahRWa6
+VOujw5H5SNz/0egwLX0tdHA114gk957EWW67c4cX8jJGKLhD+rcdqsq08p8kDi1L
+93FcXmn/6pUCyziKrlA4b9v7LWIbxcceVOF34GfID5yHI9Y/QCB/IIDEgEw+OyQm
+jgSubJrIqg0CAwEAAaNCMEAwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMC
+AYYwHQYDVR0OBBYEFIQYzIU07LwMlJQuCFmcx7IQTgoIMA0GCSqGSIb3DQEBCwUA
+A4IBAQCY8jdaQZChGsV2USggNiMOruYou6r4lK5IpDB/G/wkjUu0yKGX9rbxenDI
+U5PMCCjjmCXPI6T53iHTfIUJrU6adTrCC2qJeHZERxhlbI1Bjjt/msv0tadQ1wUs
+N+gDS63pYaACbvXy8MWy7Vu33PqUXHeeE6V/Uq2V8viTO96LXFvKWlJbYK8U90vv
+o/ufQJVtMVT8QtPHRh8jrdkPSHCa2XV4cdFyQzR1bldZwgJcJmApzyMZFo6IQ6XU
+5MsI+yMRQ+hDKXJioaldXgjUkK642M4UwtBV8ob2xJNDd2ZhwLnoQdeXeGADbkpy
+rqXRfboQnoZsG4q5WTP468SQvvG5
+-----END CERTIFICATE-----
+)EOF";
+
+// Device Certificate
+const char* client_cert = R"KEY(
+-----BEGIN CERTIFICATE-----
+MIIDWTCCAkGgAwIBAgIUcFrDvyk6yIeskLZK6JlPxYNqw28wDQYJKoZIhvcNAQEL
+BQAwTTFLMEkGA1UECwxCQW1hem9uIFdlYiBTZXJ2aWNlcyBPPUFtYXpvbi5jb20g
+SW5jLiBMPVNlYXR0bGUgU1Q9V2FzaGluZ3RvbiBDPVVTMB4XDTI1MDExNzA4MDgw
+NFoXDTQ5MTIzMTIzNTk1OVowHjEcMBoGA1UEAwwTQVdTIElvVCBDZXJ0aWZpY2F0
+ZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAJiYKgsZr5pso9ETUJer
+torJDp8HMt3N82bXfgWdKsNK6Nee7jrGlPPZsh1XqlC6W62OcSWhQaKPyoXMIG1V
+eXmOATJ/+AHCKNqGXvIUelYgsjf8JNUvt07mFxZkYhVZJEkVohA/cv79ve5/0eh6
+b5kpj1pdxeJDXdwy+oT2AhmaDjeXcsh/FtKPc7t/0c80tzpzkvDBGQ5rvEyC4DS8
+cpItS/TOhw0F9ulb5PkaPVUFome7BA+arFKqcU13jixR3q+ZVSn1jr2GqLOFpllN
+8Pky3EvDp1qEeNz4g73AYfNc11oWqki7FRer6ggCSc0N+dvK3xXx51iQbnq76uo2
+OcsCAwEAAaNgMF4wHwYDVR0jBBgwFoAUk09yzsVVHh56EWAzrGCburEoPgAwHQYD
+VR0OBBYEFLbn2GQDh3C7QyjAsLUbZJyCcIRbMAwGA1UdEwEB/wQCMAAwDgYDVR0P
+AQH/BAQDAgeAMA0GCSqGSIb3DQEBCwUAA4IBAQAbZ5JLXlZUmM6iGAJu5AnIQCV4
+Z+nf6s9EGrjgLj0YSmaaOVIhb5cmXwHC9dXgEFTB7mtH6HEFI1XoGs9sMIcJR4cr
+gVhqcmbUs2eWMI6CnTxGBSJoEW1I3rppEWKrlf2JX5ELQYODxLrWvxuwOqJ3zmlj
+lAzmZjKV4RN2zvlcERI23mXUh1Jr4Elp67dNR7gIsn5RFy8oswnlm/wA44nEeXBV
+7P1QQvLnJ1Qy+V/+etWiRlkJjyOIf7kJ4A6dc2Hrs+dn0WrBI7BzVBZUXNMmjgX6
+wa+KflFQj3hIkwdq377OXKH46ADvzrDeXamH1s9TjKV5oW4ZH4mESiPBUf48
+-----END CERTIFICATE-----
+)KEY";
+
+const char* private_key = R"KEY(
+-----BEGIN RSA PRIVATE KEY-----
+MIIEpAIBAAKCAQEAmJgqCxmvmmyj0RNQl6u2iskOnwcy3c3zZtd+BZ0qw0ro157u
+OsaU89myHVeqULpbrY5xJaFBoo/KhcwgbVV5eY4BMn/4AcIo2oZe8hR6ViCyN/wk
+1S+3TuYXFmRiFVkkSRWiED9y/v297n/R6HpvmSmPWl3F4kNd3DL6hPYCGZoON5dy
+yH8W0o9zu3/RzzS3OnOS8MEZDmu8TILgNLxyki1L9M6HDQX26Vvk+Ro9VQWiZ7sE
+D5qsUqpxTXeOLFHer5lVKfWOvYaos4WmWU3w+TLcS8OnWoR43PiDvcBh81zXWhaq
+SLsVF6vqCAJJzQ3528rfFfHnWJBuervq6jY5ywIDAQABAoIBAHp45oWyP/a5a2HL
+FswkzYXmiQ2qQXE0cz7/he4Ljt7fqLImpR4XdEWjXAmg6tmQOTS7NqT1IDDRJ8Lr
+artV9wFQsDVP8EW5CAEcB+hT9zxZUbENdqKEgaOZmL4oI3Du8uiVrFVOF4YBMgfS
+Hy9v1VIgwSXOTZykZRju8ZL1wAm7Fo5RXLCGuV8+0W6a89VRYvWlNzNGgDYJ34ps
+7d+GCZZlG8f5VGd7aereUtIW3AGKH230psYdl4eN3L1AfMpMe0uEpHTWKv5qWQxc
+jGQUxpYw6N7n74ahMQsUAcYJ6+CmgQanGHKzRZjMliEFvxlBsbQvyZOo7AcGoaXl
+DuY1B0ECgYEAyPwGPN9NlV/Pcnu3F2CLNzHQDpLVpl3jKuG+YlQbwMVchybCrNie
+LDl5n4c+NtZNFGcojBNIpaWj23CAIF7viGmRwulYTT4WBBlde/SmimPW/nanZGui
+ll+0UNEhpp9UPzmHnpwzPDMichbH6ZuzT56v4sk9iJU8BIuty2/pVDUCgYEAwl01
+MRLgZOErdpLtvnD5CzGFH7dxfEjWpSzgo/k3QI3w9S1B35LnBpP3Tr+Q956oMnb+
+X98FD/TV0UNrQG3Un76c2X81plFubSAlKfY6QH1+chlmKxyWx65W3UGtAv7oxqE9
+UxyRimsMS+sEuORz9WTt1NdhUpOVARkIpg+3Ff8CgYEAn9ggteT69SPf/rL56LO1
+xM3vJMgO92OQOhiTq+wsrmHItwxSo9kb4xxK6F9NUZuabfGlQ9JKYsObz/hnTldy
+tdEQRi4DNlt8cwIhYWYv1byVzodblfgstN+krunEk5oADNCaVcDw1p3sdUQ89kQI
+lfgk9n8KW0glFZBpRnTY40kCgYATt1DGAZwxn4XBKXZkcyFQOV2/seQZL2pWpw7C
+k20/ZyaiOE0OWOCGkkvr+RLDi5yUQe3b28uvqq5l4+jlSD7hVXyjs3vFu0zwVOpw
+L0IJeLFy8ZCjnurMpqq5Fwht3V3PiFuoKqW43NMKgHSiLMp2gh5+ELsWnVHoIpn1
+/nIcEQKBgQC4/jewQq+6quU/8E9nlcIznie3FhLvTo/qX/tIaeYuRep+Yf8T27+r
+YIy8RMjTjMrx2bV4CGQtvpxWB2fDpjuI2h81Tg7bygD6aQpginxbnwqWSoGEdlcL
++y5zd9Zw0B5oCvS0ARxf4D3CKDgcFUy3QMDGGflRtxcoiGIW2rEI2Q==
+-----END RSA PRIVATE KEY-----
+)KEY";
+
+
